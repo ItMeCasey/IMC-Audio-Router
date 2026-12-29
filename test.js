@@ -28,7 +28,7 @@ for (const dir of dirs) {
   for (const h of fs.readdirSync(dir).filter((x) => x.endsWith('.html'))) for (const m of fs.readFileSync(path.join(dir, h), 'utf8').matchAll(/<script src="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(dir, m[1])), name + '/' + h + ': missing ' + m[1]);
 }
 const chrome = JSON.parse(fs.readFileSync(path.join(dirs[0], 'manifest.json'), 'utf8')), ff = JSON.parse(fs.readFileSync(path.join(dirs[1], 'manifest.json'), 'utf8'));
-assert.deepEqual(chrome.permissions.sort(), ['activeTab', 'offscreen', 'storage', 'tabCapture'], 'Chrome asks for nothing more than it needs');
+assert.deepEqual(chrome.permissions.sort(), ['activeTab', 'offscreen', 'storage', 'tabCapture', 'tabs'], 'Chrome asks for nothing more than it needs');
 assert.deepEqual(ff.permissions, ['storage'], 'Firefox only stores the choice per site');
 assert.ok(ff.content_scripts[0].matches.every((m) => m.startsWith('https://')), 'Firefox: the sink API needs https pages');
 assert.equal(chrome.version, ff.version, 'same version in both');

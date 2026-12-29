@@ -8,13 +8,23 @@
   const KEY = 'sink:' + location.hostname, HIDE = 'hide:' + location.hostname;
   const canPick = !!(navigator.mediaDevices && navigator.mediaDevices.selectAudioOutput) && typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
   const glyph = window.__imcGlyph.create({ title: 'Choose where this page plays its sound' });
-  let sink = null, shown = false, hidden = false;   // sink = { deviceId, label } chosen for this site
+  let sink = null, shown = false, hidden = false, muted = false;   // sink = { deviceId, label } chosen for this site
 
   const media = () => [...document.querySelectorAll('video,audio')];
   const reveal = () => { if (!shown && !hidden) { shown = true; glyph.show(); } };
   // point one element at the chosen device (or back to the default); returns an error name, or '' when it worked
-  async function apply(el) { try { await el.setSinkId(sink ? sink.deviceId : ''); return ''; } catch (e) { return e.name || 'Error'; } }
+  async function apply(el) {
+    if (muted) el.muted = true;
+    try { await el.setSinkId(sink ? sink.deviceId : ''); return ''; } catch (e) { return e.name || 'Error'; }
+  }
   async function applyAll() { const errs = await Promise.all(media().map(apply)); return errs.find(Boolean) || ''; }
+  function applyMuteAll() { for (const el of media()) el.muted = muted; }
+  function toggleMute() {
+    muted = !muted;
+    applyMuteAll();
+    glyph.setMuted(muted);
+    glyph.say(muted ? 'This page is muted.' : 'This page is unmuted.');
+  }
 
   // the saved choice for this site, and the elements that appear later
   (async () => {
@@ -22,9 +32,18 @@
     glyph.setRouted(sink && sink.label);
     if (media().length) { reveal(); if (sink) applyAll(); }
   })();
-  document.addEventListener('play', (e) => { reveal(); if (sink && e.target && e.target.setSinkId) apply(e.target); }, true);   // play events do not bubble: listen in the capture phase
+  document.addEventListener('play', (e) => {
+    reveal();
+    if (e.target && muted) e.target.muted = true;
+    if (sink && e.target && e.target.setSinkId) apply(e.target);
+  }, true);   // play events do not bubble: listen in the capture phase
   new MutationObserver((list) => {
-    for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches('video,audio') || n.querySelector('video,audio'))) { reveal(); if (sink) applyAll(); return; }
+    for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches('video,audio') || n.querySelector('video,audio'))) {
+      reveal();
+      if (muted) applyMuteAll();
+      if (sink) applyAll();
+      return;
+    }
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   const save = () => ext.storage.local.set({ [KEY]: sink }).catch(() => {});
@@ -46,8 +65,11 @@
     if (glyph.isOpen()) return glyph.close();
     glyph.menu({
       title: 'AUDIO ROUTER',
-      text: sink ? 'Sound from this site goes to: ' + sink.label : 'This site plays on your normal output.',
-      items: [{ label: 'Choose a device...', run: choose }].concat(sink ? [{ label: 'Back to normal', ghost: true, run: reset }] : [], [{ label: 'Hide this button on this site', ghost: true, run: hide }])
+      text: (muted ? 'Muted — ' : '') + (sink ? 'Sound from this site goes to: ' + sink.label : 'This site plays on your normal output.'),
+      items: [
+        { label: muted ? 'Unmute this page' : 'Mute this page', danger: muted, ghost: !muted, run: toggleMute },
+        { label: 'Choose a device...', run: choose }
+      ].concat(sink ? [{ label: 'Back to normal', ghost: true, run: reset }] : [], [{ label: 'Hide this button on this site', ghost: true, run: hide }])
     });
   });
 })();

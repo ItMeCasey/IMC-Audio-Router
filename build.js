@@ -21,8 +21,9 @@ function build() {
 }
 function zip(dir) {
   const v = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')).version, out = path.join(DIST, 'imc-audio-router-' + path.basename(dir) + '-' + v + '.zip');
-  const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\Windows', 'System32', 'tar.exe') : 'tar';
-  const r = spawnSync(tar, process.platform === 'win32' ? ['-a', '-c', '-f', out, '-C', dir, '.'] : ['-a', '-c', '-f', out, '-C', dir, '.'], { encoding: 'utf8' });
+  const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+  const entries = fs.readdirSync(dir);   // list top-level entries directly so tar never writes a leading "./" (Chrome Web Store rejects "./manifest.json")
+  const r = spawnSync(tar, ['-a', '-c', '-f', out, '-C', dir, ...entries], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error('zip failed: ' + (r.stderr || r.error));
   return out;
 }

@@ -1,30 +1,89 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>IMC Audio Router</title>
 <style>
-  :root { --iron:#222A2A; --iron-d:#1A2020; --aqua:#4FBBBC; --heat:#F39120; --rust:#EC4624; --cream:#E2DAC2; --line:#46504f; }
+  :root { --iron:#222A2A; --iron-d:#1A2020; --aqua:#4FBBBC; --heat:#F39120; --rust:#EC4624; --cream:#E2DAC2; --muted:#9aa39f; --line:#46504f; }
   * { box-sizing: border-box; margin: 0; }
-  body { width: 330px; background: var(--iron); color: var(--cream); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
-  header { background: var(--iron-d); padding: 10px 14px; letter-spacing: 4px; font-weight: 700; font-size: 13px; border-bottom: 4px solid var(--heat); }
-  main { padding: 12px 14px 14px; display: grid; gap: 10px; }
-  label { display: grid; gap: 4px; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #b5bdb9; }
-  select, input { font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--cream); background: var(--iron-d); border: 2px solid var(--line); padding: 7px 8px; width: 100%; }
-  select:focus, input:focus { outline: none; border-color: var(--heat); }
-  button { font: inherit; font-weight: 700; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 9px 12px; border: 0; cursor: pointer; background: var(--heat); color: var(--iron-d); }
-  button:hover { filter: brightness(1.12); } button:disabled { opacity: .45; cursor: default; }
-  button.ghost { background: transparent; color: var(--cream); outline: 2px solid var(--line); outline-offset: -2px; }
-  .row { display: flex; gap: 8px; } .row button { flex: 1; }
-  #state { padding: 8px 10px; background: var(--iron-d); border-left: 4px solid var(--line); font-size: 13px; } #state.on { border-color: var(--heat); }
-  #msg { min-height: 18px; font-size: 12px; color: var(--rust); } #msg.ok { color: var(--aqua); }
-  small { color: #9aa39f; font-size: 11.5px; } a { color: var(--aqua); cursor: pointer; }
+  body { width: 344px; overflow-x: hidden; background: var(--iron); color: var(--cream); font: 12.5px/1.35 "Segoe UI", system-ui, sans-serif; }
+  header { background: var(--iron-d); padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--heat); }
+  header .brand { letter-spacing: 3.5px; font-weight: 700; font-size: 12px; }
+  header .badge { font-size: 11px; font-weight: 600; color: var(--muted); }
+  header .badge.on { color: var(--heat); }
+  main { padding: 10px 12px 11px; display: grid; gap: 8px; min-width: 0; }
+  .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; color: #b5bdb9; }
+  .state-row { display: flex; align-items: stretch; gap: 6px; }
+  #state { flex: 1; min-width: 0; padding: 6px 8px; background: var(--iron-d); border-left: 3px solid var(--line); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
+  #state.on { border-color: var(--heat); }
+  #state.muted { border-color: var(--rust); color: #f4b7ab; }
+  select { font: inherit; font-size: 12.5px; color: var(--cream); background: var(--iron-d); border: 1.5px solid var(--line); padding: 6px 8px; width: 100%; }
+  select:focus { outline: none; border-color: var(--heat); }
+  button { font: inherit; font-weight: 700; font-size: 11px; letter-spacing: .8px; text-transform: uppercase; padding: 6px 10px; border: 0; cursor: pointer; background: var(--heat); color: var(--iron-d); white-space: nowrap; }
+  button:hover:not(:disabled) { filter: brightness(1.12); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.ghost { background: transparent; color: var(--cream); outline: 1.5px solid var(--line); outline-offset: -1.5px; }
+  button.muted { background: var(--rust); color: var(--iron-d); }
+  button.mini { padding: 3px 6px; font-size: 10px; letter-spacing: .4px; }
+  .pref-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; background: rgba(243,145,32,.1); border: 1px solid rgba(243,145,32,.35); font-size: 11.5px; min-width: 0; }
+  .pref-bar[hidden] { display: none; }
+  .pref-bar .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cream); }
+  .pref-bar .txt b { color: var(--heat); font-weight: 600; }
+  .pref-bar .acts { display: flex; gap: 4px; flex-shrink: 0; }
+  #msg { font-size: 11.5px; color: var(--rust); }
+  #msg:empty { display: none; }
+  #msg.ok { color: var(--aqua); }
+  #names { font-size: 11px; color: var(--muted); }
+  a { color: var(--aqua); cursor: pointer; text-decoration: underline; }
+  .divider { border-top: 1px solid #354040; margin-top: 2px; padding-top: 8px; display: grid; gap: 6px; min-width: 0; }
+  .switch { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 10.5px; letter-spacing: .8px; text-transform: uppercase; color: #b5bdb9; user-select: none; }
+  .switch input { appearance: none; width: 26px; height: 14px; background: var(--iron-d); border: 1px solid var(--line); border-radius: 9px; position: relative; cursor: pointer; transition: background .15s; }
+  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+  .switch input:checked { background: rgba(79,187,188,.25); border-color: var(--aqua); }
+  .switch input:checked::after { transform: translateX(12px); background: var(--aqua); }
+  #list { max-height: 210px; overflow-y: auto; overflow-x: hidden; display: grid; gap: 4px; min-width: 0; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  #list::-webkit-scrollbar { width: 6px; }
+  #list::-webkit-scrollbar-track { background: transparent; }
+  #list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+  #list::-webkit-scrollbar-thumb:hover { background: var(--heat); }
+  .empty { padding: 8px; background: var(--iron-d); color: var(--muted); font-size: 11.5px; text-align: center; }
+  .tab { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 7px; background: var(--iron-d); border-left: 3px solid var(--line); min-width: 0; }
+  .tab.routed { border-left-color: var(--heat); }
+  .tab.muted { border-left-color: var(--rust); }
+  .tab .info { flex: 1; min-width: 0; cursor: pointer; }
+  .tab .title { font-size: 12px; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tab .info:hover .title { color: var(--aqua); }
+  .tab .sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tab .sub.routed { color: var(--heat); }
+  .tab .sub.muted { color: #f08a73; }
+  .tab .sub.pref { color: var(--aqua); }
+  .tab .acts { display: flex; gap: 3px; flex-shrink: 0; }
 </style></head>
 <body>
-<header>AUDIO ROUTER</header>
+<header>
+  <span class="brand">AUDIO ROUTER</span>
+  <span id="count" class="badge"></span>
+</header>
 <main>
-  <div id="state">Checking this tab...</div>
-  <label>Reroute audio to...<select id="dev"></select></label>
+  <div class="state-row">
+    <div id="state">Checking...</div>
+    <button id="mute" class="ghost" type="button" disabled>Mute</button>
+  </div>
+  <select id="dev" aria-label="Reroute audio to"></select>
+  <div id="prefBar" class="pref-bar" hidden>
+    <span class="txt" id="prefTxt"></span>
+    <span class="acts">
+      <button id="prefApply" class="mini" type="button">Route</button>
+      <button id="prefClear" class="mini ghost" type="button" title="Forget saved device">×</button>
+    </span>
+  </div>
   <div id="msg"></div>
-  <small id="names" hidden>The devices have no names yet. <a id="grant">Show device names</a> (asks once, nothing is recorded).</small>
-  <small>While a tab is rerouted it stops playing on your normal output. Choose "Normal output" to give it back.</small>
+  <small id="names" hidden>Chrome hides other audio outputs until allowed once. <a id="grant">Show device names</a> (never records).</small>
+
+  <section class="divider">
+    <div class="label-row">
+      <span>All tabs</span>
+      <label class="switch"><input type="checkbox" id="hideDefault"> Hide default</label>
+    </div>
+    <div id="list"></div>
+  </section>
 </main>
 <script src="match.js"></script><script src="popup.js"></script>
 </body></html>
